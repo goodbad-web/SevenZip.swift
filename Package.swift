@@ -97,10 +97,6 @@ let package = Package(
                 "Ppmd7Dec.c",
                 "7zFile.c",
                 "7zStream.c",
-            ],
-            cSettings: [
-                // .define("_SZ_ALLOC_DEBUG") // if you want to debug alloc/free operations to stderr.
-                .unsafeFlags(["-mcrc"], .when(platforms: [.iOS]))
             ]
         ),
         .testTarget(
