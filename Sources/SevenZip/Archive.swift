@@ -70,10 +70,13 @@ public class Archive {
             let filesize = SevenZip_SzArEx_GetFileSize(&self.db, i)
             let isDirectory = SevenZip_SzArEx_IsDir(&self.db, i) != 0
             let mtime: Date?
-            if SevenZip_SzBitWithVals_Check(&db.MTime, i) == 0 {
-                let high: UInt64 = UInt64(db.MTime.Vals[Int(i)].High)
-                let low: UInt64 = UInt64(db.MTime.Vals[Int(i)].Low)
-                mtime = Date(timeIntervalSince1970: TimeInterval((high << 32 | low) / 10_000_000 - UInt64(11_644_473_600)))
+            // Defs is null when the archive stores no times; Vals is only valid for defined bits.
+            if SevenZip_SzBitWithVals_Check(&db.MTime, i) != 0, let vals = db.MTime.Vals {
+                let high = UInt64(vals[Int(i)].High)
+                let low = UInt64(vals[Int(i)].Low)
+                // FILETIME counts 100 ns ticks since 1601-01-01; signed math keeps pre-1970 times valid.
+                let seconds = Int64(bitPattern: (high << 32 | low) / 10_000_000) - 11_644_473_600
+                mtime = Date(timeIntervalSince1970: TimeInterval(seconds))
             } else {
                 mtime = nil
             }

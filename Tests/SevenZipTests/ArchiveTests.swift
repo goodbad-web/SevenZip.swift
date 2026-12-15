@@ -55,4 +55,21 @@ final class ArchiveSpecTests: XCTestCase {
         let data = try archive.extract(entry: entry)
         XCTAssertEqual(data.count, 0)
     }
+
+    func testArchiveWithoutModificationTimes() throws {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "notime", withExtension: "7z"))
+        let archive = try Archive(fileURL: url)
+        let entry = try XCTUnwrap(archive.entries.first)
+        XCTAssertEqual(entry.path, "a.txt")
+        XCTAssertNil(entry.modified)
+        XCTAssertEqual(try archive.extract(entry: entry), Data("hello\n".utf8))
+    }
+
+    func testModificationTimesIncludingBefore1970() throws {
+        let url = try XCTUnwrap(Bundle.module.url(forResource: "times", withExtension: "7z"))
+        let archive = try Archive(fileURL: url)
+        let modified = Dictionary(uniqueKeysWithValues: archive.entries.map { ($0.path, $0.modified) })
+        XCTAssertEqual(modified["a.txt"]??.timeIntervalSince1970, 1_577_901_845)
+        XCTAssertEqual(modified["old.txt"]??.timeIntervalSince1970, -315_651_600)
+    }
 }
